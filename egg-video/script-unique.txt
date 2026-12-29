@@ -1,0 +1,39 @@
+title: The Egg They Threw Away | Part 1
+series: Beast Academy
+part: 1
+voice: deep
+character: aarav skin=brown hair=black style=spiky wear=hoodie top=red legs=navy hat=beanie accent=navy badge=bolt size=small voice=boy extra=scarf as=leo
+character: meera skin=brown hair=black style=bun wear=dress top=purple legs=purple accent=yellow size=normal voice=girl extra=lashes as=mum
+character: ruvan skin=tan hair=red tips=orange style=messy wear=varsity top=black legs=grey accent=yellow size=big voice=tough extra=smirk,scar as=rex
+character: sana skin=peach hair=blue tips=cyan style=pony wear=hoodie top=blue legs=white size=small voice=girl extra=lashes,blush as=girl
+---
+[place=street time=dusk who=leo do=kneel fx=drop cam=low] They threw this egg in the trash, just because it was cracked.
+[place=plaza time=dusk who=rex,leo do=point,shock fx=crowd cam=side says=rex] "Worthless! Even a chicken would not hatch from that!"
+[place=street time=night who=mum,leo do=walk,idle fx=calm cam=push] Everyone laughed. Except... my mother.
+[place=room time=night who=mum,leo do=talk,sit fx=calm cam=close says=mum] "Aarav, listen to me. Broken things can still be alive."
+[place=plaza time=day who=mum,leo do=walk,walk fx=money,crowd cam=wide] She sold her last gold bangle, the only thing my father left her, just to buy that egg.
+[place=school time=day who=leo,rex,girl do=walk,walk,walk fx=crowd cam=wide] At Beast Academy, rich kids carried golden eggs. Mine had mud on it, and a black crack.
+[place=gate time=day who=rex,leo do=laugh,sad fx=crowd cam=push says=rex] "Careful, trash boy. Your egg might break before you do."
+[place=room time=night who=leo do=sit fx=blink cam=close] That night, I heard it. Tap... tap... tap. From inside the egg.
+[place=room time=night who=leo do=shock fx=calm cam=eyes says=leo] "Who is there?"
+[place=basement time=night who=leo do=kneel fx=aura:blue@leo cam=top] And a tiny voice whispered back... my name.
+[place=arena time=day who=leo,girl,rex,guard do=stand,stand,stand,stand fx=crowd,confetti cam=wide] Ceremony day. One chance. If your egg hatched weak, you went home forever.
+[place=arena time=dusk who=girl,leo do=cheer,shock fx=snow cam=side] Sana's egg burst into ice. A shining ice cat!
+[place=arena time=dusk who=rex,leo do=cheer,shock fx=embers cam=low] Then Ruvan's egg exploded in fire. A rare fire fox!
+[place=gate time=dusk who=rex,leo do=laugh,sad fx=crowd cam=close says=rex] "Beat that, trash boy."
+[place=arena time=dusk who=leo do=kneel fx=calm cam=low] I put my cracked egg down. My hands were shaking.
+[place=arena time=night who=leo,rex,girl do=shock,laugh,laugh fx=crowd cam=top] Nothing happened. One second... five... ten. People started laughing again.
+[place=shrine time=night who=leo do=shock fx=lightning,aura:blue@leo cam=close] Then the crack lit up blue.
+[place=arena time=night who=guard,leo do=shock,shock fx=embers,lightning cam=wide] The torches bent. The fire fox stepped back. Even the ice cat hid.
+[place=arena time=night who=leo do=stand fx=flash,impact cam=push] Crack! Crack! Something huge was coming out!
+[place=castle time=night who=leo do=shock fx=lightning cam=low] A Storm Wolf. The rarest beast in a hundred years!
+[place=castle time=night who=guard,leo do=kneel,shock fx=kneeling cam=side says=guard] "Impossible... the Storm bloodline is real!"
+[place=arena time=night who=leo,girl,rex do=raise,bow,bow fx=crowd,confetti cam=wide] And every beast in the hall bowed to Aarav.
+[place=gate time=night who=rex,leo do=shock,idle fx=calm cam=close says=rex] "No... that was trash. That was trash!"
+[place=room time=dusk who=mum,leo do=idle,cry fx=tears cam=closeside] I looked at my mother's empty wrist, and I understood.
+[place=gate time=dusk who=leo do=raise fx=aura:gold@leo,confetti cam=rise says=leo] "Mum... your bangle bought a legend."
+[place=plaza time=night who=leo,girl,guard do=cheer,cheer,cheer fx=crowd,confetti cam=orbit] The same crowd that laughed now chanted my name.
+[place=forest time=blood who=leo do=shock fx=lightning cam=push] But that night, in the dark, two red eyes opened.
+[place=forest time=blood who=leo do=shock fx=lightning cam=low says=spirit] "Storm Wolf... I have waited a hundred years for you."
+[place=forest time=blood who=leo do=ready fx=calm cam=eyes says=leo] "Who are you?"
+[place=shrine time=blood who=leo do=shock fx=lightning cam=wide says=spirit] "Ask your mother what she really sold."
