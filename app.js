@@ -2,10 +2,12 @@ import {VIDEOS,HOURS,SOURCE} from './config.js'
 import {hit,used as usedOnce,gate,ask as review,askSubscribe} from './review.js'
 import {setupRecorder} from './record.js'
 import * as maker from './maker.js'
-const {make,previews,canMake,warm=()=>{},early,VOICE_MB=92,PHONE,readStory,direct,time,Stopped}=maker
+const {make,previews,canMake,warm=()=>{},early,setLight=()=>{},VOICE_MB=63,PHONE,readStory,direct,time,Stopped,whyNot=()=>'This browser cannot save videos. Open this page in Chrome.'}=maker
 import {setupStudio,MOVES,moveName} from './studio.js'
+import {setupBuilder} from './builder.js'
+import {setupThumb} from './thumb.js'
 import {COLOR_NAMES,SKINS,STYLES,WEARS,HATS,SIZES,VOICE_NAMES,EXTRAS,BADGES} from './engine/custom.js'
-import {PLACES,TIMES,ACTIONS,CAMERAS,CAST,COLORS} from './engine/director.js';import {ITEM_NAMES} from './engine/items.js'
+import {PLACES,TIMES,ACTIONS,CAMERAS,CAST,COLORS,SPOTS,LOOKS,BACKS,TONES} from './engine/director.js';import {ITEM_NAMES} from './engine/items.js'
 const $=id=>document.getElementById(id),store={get(k){try{return JSON.parse(localStorage.getItem('spiritreel.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('spiritreel.'+k,JSON.stringify(v))}catch{}}}
 const STARTERS=[['The door that was not there',null],['I borrowed the moon (magic and own characters)','41 borrowed the moon'],['The Boy With No Spirit, part 1','11 no spirit part 1'],['Count Mine (a full fight)','21 count mine'],['The Boy With No Spirit, part 3 (big fight)','13 no spirit part 3'],['I sold my brother to aliens (own characters)','31 sold my brother'],['My brother returned me to the shop (funny rant)','51 returned me'],['One lie','01 one lie'],['The red streetlight','02 the red streetlight'],['My level says zero','03 my level says zero']]
 const FIRST=`title: The Door That Was Not There | Part 1
@@ -25,7 +27,7 @@ const setText=t=>{let m={meta:{},lines:[],chars:[]};try{m=readStory(t)}catch{};e
 let extra={};const one=x=>x.replace(/\s+/g,' ').trim()
 function full(){const m={...extra,title:one($('title').value),series:one($('series').value),part:$('series').value.trim()?($('part').value||'1'):'',music:$('tune').value==='dark'?'':$('tune').value,voice:$('teller').value==='classic'?'':$('teller').value};return Object.entries(m).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join('\n')+'\n---\n'+$('story').value}
 function changed(){const t=$('story').value.trim();if(!t){$('count').textContent='';return}try{const {meta,lines,chars}=readStory(full()),n=time(direct(lines,chars),meta);$('count').textContent=`About ${Math.round(n)} seconds`+(n>60?'. Shorter stories usually hold people better.':'')}catch(e){$('count').textContent=e.message}clearTimeout(rt);rt=setTimeout(()=>{mine?.refresh();people()},250)}
-var rt,mine,studio,whoBox;let st;const typed=()=>{changed();clearTimeout(st);$('saved').textContent='';st=setTimeout(()=>{store.set('draft',full());$('saved').textContent='Saved in this browser'},500)}
+var rt,mine,studio,whoBox,builder,thumb;let st;const typed=()=>{changed();clearTimeout(st);$('saved').textContent='';st=setTimeout(()=>{store.set('draft',full());$('saved').textContent='Saved in this browser'},500)}
 // The last choice counts: "No music" takes away a music file that was picked before.
 $('tune').addEventListener('input',()=>{if($('tune').value==='none')$('music').value=''})
 for(const k of ['title','series','part','tune','teller','story'])$(k).addEventListener('input',typed)
@@ -43,17 +45,26 @@ mine=setupRecorder({text:full,chosen:()=>$('teller').value==='mine',changed(){st
 // ---- limit (kept in this browser, so it is a gentle limit and not a lock)
 const used=()=>(store.get('made')||[]).filter(t=>Date.now()-t<HOURS*36e5),room=()=>!VIDEOS||used().length<VIDEOS
 const when=()=>{const m=Math.ceil((Math.min(...used())+HOURS*36e5-Date.now())/6e4);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`}
-function limits(){$('left').textContent=!VIDEOS?'':room()?`${VIDEOS-used().length} of ${VIDEOS} videos left. Previews are unlimited.`:`You have made ${VIDEOS} videos. The next one is ready in ${when()}. You can keep writing and previewing.`;$('go').disabled=busy||!room()||!able}
+function limits(){$('left').textContent=!VIDEOS?'':room()?`${VIDEOS-used().length} of ${VIDEOS} videos left. Previews are unlimited.`:`You have made ${VIDEOS} videos. The next one is ready in ${when()}. You can keep writing and previewing.`;$('go').disabled=busy;$('go').classList.toggle('off',!room()||!able)}
 $('limitq').hidden=!VIDEOS;$('limita').textContent=`You can make ${VIDEOS} videos every ${HOURS} hours on this site. If you want more, download the source code and run your own copy with no limit.`
-let able=true;canMake().then(c=>{able=c.ok;if(!able)say('This browser can write and preview stories, but it cannot make the video. Open this page in Chrome or Edge on a computer.',true);limits()});setInterval(()=>{if(!busy)limits()},30000);limits()
+// When a browser runs out of memory it starts the page again without a word. This tab remembers that it was busy, so we can explain it and use less memory.
+addEventListener('black-picture',e=>hit('black-picture-'+e.detail,'The picture was black: '+e.detail))
+const tabbed={get(k){try{return sessionStorage.getItem('spiritreel.'+k)}catch{return null}},set(k,v){try{v?sessionStorage.setItem('spiritreel.'+k,v):sessionStorage.removeItem('spiritreel.'+k)}catch{}}},died=tabbed.get('busy');tabbed.set('busy','')
+const again=died&&Date.now()-(store.get('light')||0)<14*864e5;if(again&&/drawing|preview/.test(died))store.set('plain',Date.now())
+// The second time in the drawing: no shadows and no smooth edges, which needs the least memory.
+if(Date.now()-(store.get('plain')||0)<14*864e5)window.PLAIN=true
+if(died){store.set('light',Date.now());hit('ran-out-of-memory-'+died,'The page ran out of memory: '+died)}
+if(Date.now()-(store.get('light')||0)<14*864e5)setLight(2)
+let able=true;canMake().then(c=>{able=c.ok;if(!able)say('You can write and preview stories here. '+whyNot(),true);limits()});setInterval(()=>{if(!busy)limits()},30000);limits()
+if(died){const v=again&&/voice/.test(died);say(v?'Your browser ran out of memory again while it made the voice. Your story is still here. Press “Make it without the voice”: you get the captions, the music and the sounds, and it needs much less memory. You can also record your own voice.':'Your browser ran out of memory and started this page again. Your story is still here. The site now uses less memory: close your other tabs and apps, then press the button again.',true);if(v)$('skipbox').hidden=false;setTimeout(()=>$('status').scrollIntoView({block:'center'}),300)}
 // ---- status
 function say(t,bad){$('status').textContent=t;$('status').className=bad?'bad':''}
 function bar(x){$('barbox').hidden=x==null;if(x==null)return;$('bar').value=x}
-function lock(b){busy=b;stop=false;for(const k of ['look','starter'])$(k).disabled=b;$('stop').hidden=!b;mine.lock(b);limits()}
-$('stop').onclick=()=>{stop=true;say('Stopping…')};addEventListener('beforeunload',e=>{if(busy)e.preventDefault()})
+function lock(b,what=''){busy=b;tabbed.set('busy',b?what:'');stop=false;for(const k of ['look','starter'])$(k).disabled=b;$('stop').hidden=!b;mine.lock(b);limits()}
+$('stop').onclick=()=>{stop=true;say('Stopping…')};addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});addEventListener('pagehide',()=>tabbed.set('busy',''));addEventListener('pageshow',e=>{if(e.persisted&&busy)tabbed.set('busy','back')})
 const fail=e=>{bar(null);e instanceof Stopped?say('Stopped. Nothing was saved.'):say(e.message||'Something went wrong. Reload the page and try again.',true);if(!(e instanceof Stopped))console.error(e)}
 const show=el=>{$('empty').hidden=true;$('result').hidden=el!==$('result');$('stage').querySelector('canvas')?.remove();if(el!==$('result')){$('result').pause();$('stage').append(el)}}
-$('look').onclick=async()=>{if(!$('story').value.trim())return say('Write a story first.',true);hit('preview','Previewed the scenes');lock(true);bar(0);say('Setting up the scenes…');$('strip').replaceChildren();$('done').hidden=true
+$('look').onclick=async()=>{if(!$('story').value.trim())return say('Write a story first.',true);hit('preview','Previewed the scenes');lock(true,'preview');bar(0);say('Setting up the scenes…');$('strip').replaceChildren();$('done').hidden=true
   try{await previews(full(),(c,i,s,n)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Scene ${i+1}: ${s.text||'action'}`);b.append(c);b.onclick=()=>{for(const x of $('strip').children)x.setAttribute('aria-pressed',x===b);const k=document.createElement('canvas');k.width=c.width;k.height=c.height;k.getContext('2d').drawImage(c,0,0);show(k)};$('strip').append(b);$('strip').hidden=false;if(!i)b.click();bar((i+1)/n);say(`Scene ${i+1} of ${n}`)},()=>stop);bar(null);say('These are your scenes. Tap one to see it larger.')}catch(e){fail(e)}lock(false)}
 const mb=x=>Math.round(x*VOICE_MB)
 // How long the voice download still takes, from the speed of the last seconds
@@ -63,22 +74,26 @@ let pace=[];const left_=x=>{const t=performance.now();if(pace.length&&x<pace.at(
 let begun=false;function soon(){const n=navigator.connection;if(begun||busy||$('teller').value==='mine'||!early||!able||!room()||n?.saveData||n?.type==='cellular'||(PHONE&&n?.type!=='wifi')||/2g|3g/.test(n?.effectiveType||''))return;begun=true
   const tell=t=>{if(!busy)$('early').textContent=t};early(x=>tell(x<.999?`Getting the voice ready while you write: ${mb(x)} of ${VOICE_MB} MB`:'')).then(()=>tell('The voice is ready.')).catch(()=>{begun=false;tell('')})}
 for(const k of ['ask','askfight','askown','look'])$(k)?.addEventListener('click',soon);$('story').addEventListener('input',soon)
+// Somebody who cannot wait for the voice still gets a video, with captions and music.
+let quiet=false,skip=false,waiting;$('skip').onclick=()=>{if(busy){skip=true;$('skipbox').hidden=true;say('Going on without the voice…')}else{quiet=true;hit('without-voice','Made it without the voice');$('go').onclick().finally(()=>quiet=false)}}
 let step='',told=0;addEventListener('pagehide',()=>{if(busy&&step)hit('left-while-'+step,'Left the page: '+step)})
 const NAME=document.title,tab=t=>document.title=t?t+' | SpiritReels':NAME
-$('go').onclick=async()=>{if(!$('story').value.trim())return say('Write a story first.',true);if(!room())return limits();if(mine.recording())return say('Finish your recording first.',true);try{const r=readStory(full());direct(r.lines,r.chars)}catch(e){return say(e.message,true)}
-  if(!await gate())return say('Give a star rating to make your next video.');const voice=await mine.take();lock(true);$('early').textContent='';if(!voice.full)warm();await askSubscribe();hit('make-video','Pressed Make my video');bar(0);$('done').hidden=true;const t0=performance.now();let p0=0,wake=null,live=null
-  const next=s=>{if(step!==s){step=s;hit('step-'+s,'Reached: '+s)}},seen=c=>{if(!live){live=document.createElement('canvas');live.width=270;live.height=480;show(live);$('stage').scrollIntoView({block:'nearest',behavior:'smooth'})}live.getContext('2d').drawImage(c,0,0,270,480)}
+$('go').onclick=async()=>{if(!$('story').value.trim())return say('Write a story first.',true);if(!able){hit('cannot-make-'+('VideoEncoder' in window?'no-video-type':'no-encoder'),'This browser cannot save videos');return say(whyNot(),true)}if(!room()){limits();return say($('left').textContent,true)}if(mine.recording())return say('Finish your recording first.',true);try{const r=readStory(full());direct(r.lines,r.chars)}catch(e){return say(e.message,true)}
+  if(!await gate())return say('Give a star rating to make your next video.');const voice=await mine.take();lock(true,'video');$('early').textContent='';if(!voice.full&&!quiet)warm();await askSubscribe();hit('make-video','Pressed Make my video');bar(0);$('done').hidden=true;const t0=performance.now();let p0=0,wake=null,live=null,v0=null;$('skipbox').hidden=true
+  const next=s=>{if(step!==s){step=s;if(busy)tabbed.set('busy','video-'+s);hit('step-'+s,'Reached: '+s)}},seen=c=>{if(!live){live=document.createElement('canvas');live.width=270;live.height=480;show(live);$('stage').scrollIntoView({block:'nearest',behavior:'smooth'})}live.getContext('2d').drawImage(c,0,0,270,480)}
   const lost=()=>say('No internet connection. The download goes on when you are back online.',true);addEventListener('offline',lost)
   try{const file=$('music').files[0];let own;if(file){say('Reading your music…');const x=new OfflineAudioContext(2,1,48000);let b;try{b=await x.decodeAudioData(await file.arrayBuffer())}catch{throw Error('That music file could not be read. Use an MP3, M4A or WAV file.')}own=[...Array(Math.min(2,b.numberOfChannels)).keys()].map(c=>b.getChannelData(c).slice(0,48000*240))}
     wake=await navigator.wakeLock?.request('screen').catch(()=>null);step='voice'
-    const r=await make(full(),{own,...voice,stopped:()=>stop,on:(k,x,n)=>{if(stop)return
+    skip=false;tabbed.set('busy','video-'+step);clearTimeout(waiting);waiting=setTimeout(()=>{if(busy&&!stop&&!skip&&!quiet&&!voice.full&&/^voice/.test(step))$('skipbox').hidden=false},12000);const job=q=>make(full(),{own,...voice,quiet:q,stopped:()=>stop||(skip&&!q),on:(k,x,n)=>{if(stop||(skip&&!q))return
+      if(k==='music')$('skipbox').hidden=true
       if(k==='load'){if(x==null)return say('The connection is slow. Trying again from the same place…');bar(x*.5);if(!n&&x<.999)tab(Math.floor(x*50)+'%');say(n||x>=.999?'Starting the voice…':`Getting the voice: ${mb(x)} of ${VOICE_MB} MB${left_(x)}. This is only needed once.`)}
-      if(k==='voice'&&x){next('voices');bar(.05+x*.25);tab(Math.floor(5+x*25)+'%');say(`Recording the voices: ${Math.round(x*100)}%`)}if(k==='voice'&&!x)say('Starting the voice…')
+      if(k==='voice'&&x&&!q){next('voices');const t=performance.now();v0??=[t,x];const s=x>v0[1]?(1-x)*(t-v0[0])/(x-v0[1])/1000:0;bar(.05+x*.25);tab(Math.floor(5+x*25)+'%');say(`Recording the voices: ${Math.round(x*100)}%`+(s>90?`, about ${Math.round(s/60)} minutes left`:s>8?`, about ${Math.ceil(s/10)*10} seconds left`:''))}if(k==='voice'&&!x&&!q)say('Starting the voice…')
       if(k==='scene')seen(n);if(k==='music'){bar(.3);say(own||$('tune').value!=='none'?'Making the music…':'Making the sounds…')}
       if(k==='picture'){if(!x){p0=performance.now();next('drawing');say('Drawing the first picture…');return}bar(.3+x*.7);if(n?.getContext&&performance.now()-told>250){told=performance.now();seen(n)}tab(Math.floor(30+x*70)+'%');if(x>.5)next('half-drawn');if(x>.02){const s=(performance.now()-p0)/x*(1-x)/1000;say(`Drawing: ${Math.floor(x*100)}%, ${s>90?`about ${Math.round(s/60)} minutes left`:s>10?`about ${Math.round(s/10)*10} seconds left`:'almost done'}.`+(window.soft?' No graphics card was found, so this is slow.':''))}}}})
+    let r;try{r=await job(quiet)}catch(e){if(!skip||stop||quiet||!(e instanceof Stopped))throw e;quiet=true;$('skipbox').hidden=true;hit('without-voice','Made it without the voice');r=await job(true)}
     store.set('made',[...used(),Date.now()]);usedOnce();hit('video-finished','Finished a video');if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(r.blob);out=r;$('result').src=url;show($('result'));$('strip').hidden=true;$('save').href=url;$('save').download=(r.title.replace(/[^\p{L}\p{N} _-]+/gu,'').trim().slice(0,60)||'spiritreel')+'.mp4';$('done').hidden=false
-    $('note').textContent=`${Math.round(r.len)} seconds, ${(r.blob.size/1e6).toFixed(0)} MB.`+(r.aac?'':' This browser saved the sound in a format that Instagram may refuse. Use Chrome or Edge on Windows or Mac for the standard format.');bar(null);say(`Your video is ready. It took ${Math.max(1,Math.round((performance.now()-t0)/6e4))} min.`);tab('Ready');out.sounded=true
-  }catch(e){fail(e);tab();hit(e instanceof Stopped?'stopped-'+step:`problem-${step}: ${String(e.message).slice(0,90)}`,e instanceof Stopped?'Pressed Stop: '+step:'Something broke: '+step)}removeEventListener('offline',lost);step='';wake?.release?.();lock(false)}
+    $('note').textContent=`${Math.round(r.len)} seconds, ${(r.blob.size/1e6).toFixed(0)} MB.`+(r.plain===false?' Your browser saved it as a newer video type (VP9 or AV1). YouTube takes it, but some apps cannot open it.':'')+(quiet&&!voice.full?' Made without the computer voice.':'')+(r.otherMusic?' Your music could not be loaded, so it has the dark music.':'');bar(null);if(r.plain===false)hit('saved-other-type','Saved as VP9 or AV1');say(`Your video is ready. It took ${Math.max(1,Math.round((performance.now()-t0)/6e4))} min.`);tab('Ready');out.sounded=true
+  }catch(e){fail(e);tab();if(!(e instanceof Stopped)&&/^voice/.test(step)&&!quiet){$('skipbox').hidden=false;say(e.message.replace(/ Uncaught.*$/,'')+' You can still make your video without the voice.',true)}else $('skipbox').hidden=true;hit(e instanceof Stopped?'stopped-'+step:`problem-${step}: ${String(e.message).slice(0,90)}`,e instanceof Stopped?'Pressed Stop: '+step:'Something broke: '+step)}removeEventListener('offline',lost);step='';clearTimeout(waiting);quiet=false;wake?.release?.();lock(false)}
 addEventListener('focus',()=>{if(!busy)tab()})
 async function copy(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Could not copy'}setTimeout(()=>b.textContent=o,1800)}
 $('copycap').onclick=e=>out&&copy(e.target,out.title+(out.caption?'\n\n'+out.caption:''))
@@ -87,9 +102,13 @@ const ITEMW=ITEM_NAMES
 const WORDS=`Only use these words:
 place: ${PLACES.join(', ')}
 time: ${TIMES.join(', ')} (blood is a red sky)
-who: ${CAST.join(', ')} (1 to 3, separated by commas; hollow is the masked monster). says can also be spirit (a deep voice from the sky)
+who: ${CAST.join(', ')} (1 to 4, separated by commas; hollow is the masked monster). says can also be spirit (a deep voice from the sky)
 do: ${ACTIONS.join(', ')}
-mood: neutral, happy, sad, angry, shock
+mood: neutral, happy, sad, angry, shock (one for each person, in the same order as who)
+tone: ${TONES.join(', ')} (how a line in quotes is said; only when the feeling matters)
+at: ${Object.keys(SPOTS).join(', ')} (optional, where each person stands, in the same order as who)
+look: ${Object.keys(LOOKS).join(', ')} (optional, where each person looks)
+back: ${BACKS.join(', ')} (optional, people in the background; backdo is their action and backmood their mood)
 fx: ${FXW.join(', ')}, none. spirit, aura, hands (glowing hands) and shield need a colour and a character. Colours: ${COLORS.join(', ')}
 cam: ${CAMERAS.join(', ')}
 item: ${ITEMW.join(', ')} (a thing the person holds, wears or stands next to; only when the story has it). A colour and an owner are optional: item=sword:red@leo. Write it on every line where it should be seen.
@@ -169,7 +188,7 @@ badge: ${BADGES.join(', ')} (on the chest)
 size: ${Object.keys(SIZES).join(', ')}
 voice: ${Object.keys(VOICE_NAMES).join(', ')}
 extra: ${EXTRAS.join(', ')} (one or more, separated by commas)
-music: funny, happy or dark (none only if I ask for no music)
+music: funny, happy, dark or aura (slow and heavy, for powers) (none only if I ask for no music)
 
 Format:
 title: ...
@@ -185,7 +204,7 @@ const el2=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e}
 // an effect like "aura:blue@leo" goes to the first person of the line
 function forMe(x){if(!x.includes('@'))return x;const a=$('story'),t=a.value,s=t.lastIndexOf('\n',a.selectionStart-1)+1,m=t.slice(s).split('\n')[0].match(/\bwho=(\w+)/);return m?x.replace(/@\w+$/,'@'+m[1]):x}
 // your own characters also get a button under "Who"
-function people(){if(!whoBox)return;let c=[];try{c=readStory(full()).chars.filter(c=>!c.as)}catch{return}whoBox.querySelectorAll('.own').forEach(b=>b.remove());whoBox.prepend(...c.map(({name})=>{const b=el2('button',name);b.type='button';b.className='own';b.onclick=()=>{put('who',name);b.textContent='Added';setTimeout(()=>b.textContent=name,700)};return b}));studio?.roles()}
+function people(){if(!whoBox)return;let c=[];try{c=readStory(full()).chars.filter(c=>!c.as)}catch{return}whoBox.querySelectorAll('.own').forEach(b=>b.remove());whoBox.prepend(...c.map(({name})=>{const b=el2('button',name);b.type='button';b.className='own';b.onclick=()=>{put('who',name);b.textContent='Added';setTimeout(()=>b.textContent=name,700)};return b}));studio?.roles();builder?.refresh();thumb?.people()}
 // ---- word buttons: put a direction into the line under the cursor
 const GROUPS=[['Background','place',PLACES],['Time','time',TIMES],['Who','who',CAST],...MOVES.map(([n,l])=>['Moves: '+n.toLowerCase(),'do',l]),['Object','item',ITEMW],['Effect','fx',FXW],['Camera','cam',CAMERAS]]
 function put(k,v){const a=$('story'),t=a.value,own=/^\s*character\s*:/i;let c=a.selectionStart,s=t.lastIndexOf('\n',c-1)+1;while(own.test(t.slice(s))&&t.indexOf('\n',s)>=0)c=s=t.indexOf('\n',s)+1;const e=(t.indexOf('\n',c)+1||t.length+1)-1;let l=t.slice(s,e);const m=l.match(/^\[([^\]]*)\]\s*/);let p=m?m[1].split(/\s+/).filter(Boolean):[];const body=m?l.slice(m[0].length):l,i=p.findIndex(x=>x.startsWith(k+'=')),list=['who','do','fx','item'].includes(k)
@@ -193,8 +212,14 @@ function put(k,v){const a=$('story'),t=a.value,own=/^\s*character\s*:/i;let c=a.
   l=(p.length?`[${p.join(' ')}] `:'')+body;a.value=t.slice(0,s)+l+t.slice(e);const q=s+l.length;a.setSelectionRange(q,q);store.set('mine',true);typed();$('now').textContent='Your line: '+l;$('now').hidden=false}
 const nice=(k,x)=>k==='do'?moveName(x):x.replace(/[:@]/g,' ')
 for(const [n,k,v] of GROUPS){const d=document.createElement('div'),h=document.createElement('h3'),r=document.createElement('div');h.textContent=n;for(const x of v){const b=document.createElement('button');b.type='button';const t=el2('span',nice(k,x));if(k==='place'){const i=PLACES.indexOf(x),pic=el2('i','');pic.style.backgroundPosition=`${i%5*25}% ${Math.floor(i/5)*50}%`;b.className='pic';b.append(pic)}b.append(t);b.onclick=()=>{put(k,k==='fx'?forMe(x):x);t.textContent='Added';setTimeout(()=>t.textContent=nice(k,x),700)};r.append(b)}d.append(h,r);if(k==='who')whoBox=r;$('words').append(d)}
-studio=setupStudio({story:$('story'),changed(){store.set('mine',true);typed();people()},addMove(a){put('do',a)},goPreview(){$('make').scrollIntoView({behavior:'smooth'});if(!busy)$('look').click()}});people()
+studio=setupStudio({story:$('story'),changed(){store.set('mine',true);typed();people()},addMove(a){put('do',a)},goPreview(){$('make').scrollIntoView({behavior:'smooth'});if(!busy)$('look').click()}})
+// ---- scene cards, ideas and thumbnails
+builder=setupBuilder({story:$('story'),full,changed(){store.set('mine',true);typed()},busy:()=>busy,phone:PHONE,picture:maker.picture,stage:show,moves:MOVES,moveName,hit,saved:()=>store.get('mine'),load(k,v){if(k==='story'){setText(v);store.set('mine',false);store.set('draft',full());$('starter').selectedIndex=-1}else store.set(k,v)},note(t,bad){$('cnote').textContent=t;$('cnote').className='small'+(bad?' bad':'')}})
+if(store.get('cards'))builder.show(true,true)
+thumb=setupThumb({busy:()=>busy,poster:maker.poster,hit,full,store});people()
+{let a;const b=$('hearteller'),t=$('teller'),f=()=>b.hidden=t.value==='mine';t.addEventListener('change',f);f();b.onclick=()=>{a?.pause();a=new Audio(`media/voices/${/^(classic|rant|girl|deep|woman)$/.test(t.value)?'t-':''}${t.value}.mp3`);a.play().catch(()=>say('The example could not be played. Try again.',true))}}
 // On GitHub Pages the source link points at the repository by itself.
 if(SOURCE)$('source').href=SOURCE;const gh=location.hostname.match(/^([\w-]+)\.github\.io$/);if(gh){const r=location.pathname.split('/')[1]||location.hostname;$('source').href=`https://github.com/${gh[1]}/${r}`}
 // the sample video only plays while it can be seen
 {const v=document.querySelector('video.phone');if(v)new IntersectionObserver(([e])=>{if(e.isIntersecting)v.play().catch(()=>{});else v.pause()},{threshold:.1}).observe(v)}
+window.pageReady=true
