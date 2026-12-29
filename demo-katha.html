@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>Katha 7 Layers demo</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#c{width:540px;height:960px;display:block}</style>
+<script>window.STAGE={w:1080,h:1920};window.LIGHT=2</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+// Proof render: real director + real scene, so every Katha layer is driven
+// by normal script tags. Custom characters only (accessories arranged).
+import {readStory,direct,words} from './engine/director.js'
+const script=`
+title: Katha Layers | Part 1
+series: Katha
+part: 1
+voice: deep
+character: aarav skin=brown hair=black style=spiky wear=hoodie top=red legs=navy hat=beanie accent=navy badge=bolt size=small voice=boy extra=scarf as=leo
+character: ruvan skin=tan hair=red tips=orange style=messy wear=varsity top=black legs=grey size=big voice=tough extra=smirk,scar as=rex
+character: sana skin=peach hair=blue tips=cyan style=pony wear=hoodie top=blue legs=white size=small voice=girl extra=lashes,blush,ribbon as=girl
+---
+[place=gate time=dusk who=leo,girl do=walk,walk mood=sad fx=crowd,petals cam=push] They threw my shell away at the gate.
+[place=street time=night who=rex,leo do=point,sad mood=angry fx=rain,spirit:red@rex cam=low says=rex] "Cracked shell, cracked boy. Give up."
+[place=arena time=dusk who=leo,rex do=punch,block mood=shock fx=versus,embers,aura:blue@leo cam=low] So I trained ten thousand punches.
+[place=castle time=night who=leo,girl,rex do=powerup,shock,kneel mood=shock fx=lightning,aura:blue@leo,kneeling cam=rise] Then the shell chose me. Storm bloodline.
+`
+const {meta,lines,chars}=readStory(script)
+const shots=direct(lines,chars)
+// Fixed 2.5s per shot for the proof (voice timing normally sets this).
+shots.forEach((s,i)=>{s.t0=i*2.5;s.t1=(i+1)*2.5
+  const ws=words(s.text||''),tot=ws.reduce((a,w)=>a+w.length+2,0)||1;let c=s.t0
+  s.caps=ws.map(x=>{const a=c;c+=2.5*(x.length+2)/tot;return{x,a,b:c}})})
+shots[0].meta={series:meta.series,part:meta.part}
+await import('./engine/scene.js')
+window.setShots(shots,chars)
+window.draw=async t=>{await window.frame(Math.min(9.99,t))}
+await window.draw(0.6)
+document.title='ready'
+</script></body></html>

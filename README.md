@@ -85,3 +85,14 @@ Tests: `node test/game.mjs` has a robot play every rule in every place and check
 ## The page for searches
 
 `roblox-style-story-videos/` is a guide for people who find the site with a search engine. It shows the story from `stories/51 returned me.txt` and the video made from it (`media/example.mp4`). A link like `/?story=51#make` opens a starter story by its number. `node test/page.mjs` checks the page, its links and that button. When you add a page, add it to `sitemap.xml` too.
+
+## Katha 7 Layers (additive)
+
+SpiritReels remains the complete base engine. On top of it, `engine/katha/`
+adds Rohan's Katha layers, driven by the normal script tags
+(`place=`/`time=`/`mood=`/`cam=`/`fx=`): **1 Shapes** set dressing per place,
+**2 Clay** CC0 + painted material textures, **3 Sun** lighting scripts /
+practicals / shafts, **4 Colour** grade scripts, **5 People** custom
+accessory-built cast + expressions + contact shadows, **6 Air** fog and
+particles, **7 Camera** preset acting. Nothing in the base was removed.
+Full detail, custom-character examples and the proof demo: [KATHA.md](KATHA.md).
